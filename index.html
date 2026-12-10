@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>Haunted School</title>
 <meta name="claude:search" content="한국 초등학교를 배경으로 한 1인칭 3D 공포 게임. 손전등 하나로 어두운 복도를 걸으며 책가방을 찾고, 6학년 1반 안전지대와 급수대를 오가며 밤새 귀신을 피해 아침 6시까지 살아남는다. 매우 어둡고 안개가 짙은 호러 분위기. 탈출 게임, 서바이벌 호러와 비슷하다.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Noto Serif KR","Batang",serif;color:#d8e6dc}
 canvas{display:block}
@@ -16,10 +16,26 @@ canvas{display:block}
 #ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.84);text-align:center;cursor:pointer;line-height:1.9}
 #ov h1{font-weight:300;font-size:40px;letter-spacing:.3em;margin:0 0 14px}
 #ov p{margin:0;font-size:14px;opacity:.75;max-width:560px;padding:0 16px}
+html,body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#tc{display:none}body.mob #tc{display:block}
+body.mob #b{bottom:auto;top:calc(14px + env(safe-area-inset-top,0px));left:calc(14px + env(safe-area-inset-left,0px))}
+#joy{position:fixed;left:calc(28px + env(safe-area-inset-left,0px));bottom:calc(28px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;border:1px solid rgba(216,230,220,.3);background:rgba(216,230,220,.06)}
+#kn{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(216,230,220,.22)}
+.ab{position:fixed;width:64px;height:64px;border-radius:50%;border:1px solid rgba(216,230,220,.35);background:rgba(216,230,220,.08);display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center;line-height:1.2;color:rgba(216,230,220,.85)}
+#bR{right:calc(28px + env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:76px;height:76px}
+#bE{right:calc(116px + env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+#bF{right:calc(40px + env(safe-area-inset-right,0px));bottom:calc(122px + env(safe-area-inset-bottom,0px))}
+#sb,#sk button{background:none;border:1px solid rgba(216,230,220,.4);color:#d8e6dc;font:inherit;font-size:14px;letter-spacing:.2em;padding:10px 26px;cursor:pointer}
+#sb{margin-top:22px}
+#sk{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.95);text-align:center;padding:0 24px;z-index:5}
+#sk p{max-width:520px;font-size:17px;line-height:2.1;min-height:9em;margin:0 0 20px;letter-spacing:.04em}
+#sk div{display:flex;gap:16px;align-items:center;font-size:13px;opacity:.9}
 </style></head><body>
 <div id="t" class="h">PM 05:00</div><div id="dot" class="h"></div><div id="m" class="h"></div><div id="fl" class="h"></div>
 <div id="b" class="h">스태미나<div class="bar" id="st"><i></i></div>갈증<div class="bar" id="th"><i></i></div></div>
-<div id="ov"><h1 id="oh">HAUNTED SCHOOL</h1><p id="op">WASD 이동 · Shift 달리기 · F 손전등 · E 상호작용(물은 누르고 있기) · T 시간 배속(테스트용)<br>2층 6학년 1반에서 책가방을 챙겨 정문으로 돌아오세요.<br>클릭하여 시작</p></div>
+<div id="tc"><div id="joy"><i id="kn"></i></div><div class="ab" id="bR">달리기</div><div class="ab" id="bE">상호<br>작용</div><div class="ab" id="bF">손전등</div></div>
+<div id="ov"><h1 id="oh">HAUNTED SCHOOL</h1><p id="op">WASD 이동 · Shift 달리기 · F 손전등 · E 상호작용(물은 누르고 있기) · T 시간 배속(테스트용)<br>2층 6학년 1반에서 책가방을 챙겨 정문으로 돌아오세요.<br>클릭하여 시작</p><button id="sb">스토리북</button></div>
+<div id="sk"><p id="sp"></p><div><button id="sv">이전</button><span id="sn"></span><button id="sx">다음</button></div><button id="sc" style="margin-top:22px">닫기</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
@@ -148,11 +164,11 @@ const ctl=new THREE.PointerLockControls(cam,document.body),K={},P={x:11,y:0,z:0,
 let phase=0,gt=17*60,spd=1,gh=null,inRoom=false,bob=0,bobA=0,lastNb=0,hb=0,br=0,wt=0,idle=0,dead=0,end=false,hasBag=false,fon=true,tt=0,mt,started=false;
 const SPD=[1,10,60],ramp=x=>Math.max(0,Math.min(S,S*(-3-x)/5.6)),inSt=(x,z)=>x>-8.6&&x<-3&&z<-1.6,gnd=(x,z,l)=>inSt(x,z)?ramp(x):l*S;
 function msg(s,ms=4500){const m=$('m');m.textContent=s;m.style.opacity=1;clearTimeout(mt);mt=setTimeout(()=>m.style.opacity=0,ms)}
-function ovr(h,p){$('oh').textContent=h;$('op').textContent=p}
+function ovr(h,p){$('oh').textContent=h;$('op').textContent=p;if(MOB){go=false;$('ov').style.display='flex'}}
 ctl.addEventListener('lock',()=>{$('ov').style.display='none';if(!started){started=true;msg('2층 6학년 1반 교실에서 책가방을 가져와야 한다.',7000)}});
 ctl.addEventListener('unlock',()=>{if(!end)ovr('PAUSED','클릭하여 계속');$('ov').style.display='flex'});
-$('ov').onclick=()=>{if(end){location.reload();return}au();ctl.lock()};
-addEventListener('keydown',e=>{K[e.code]=true;if(!ctl.isLocked||dead)return;
+$('ov').onclick=()=>{if(end){location.reload();return}au();if(MOB){go=true;$('ov').style.display='none';if(!started){started=true;msg('2층 6학년 1반 교실에서 책가방을 가져와야 한다.',7000)}}else ctl.lock()};
+addEventListener('keydown',e=>{K[e.code]=true;if(!(ctl.isLocked||(MOB&&go))||dead)return;
 if(e.code=='KeyF'){fon=!fon;sp1.intensity=fon?2.4:0;sfx.click()}
 if(e.code=='KeyT'){spd=SPD[(SPD.indexOf(spd)+1)%3];msg('시간 배속 ×'+spd,1500)}
 if(e.code=='KeyE'&&phase<=1&&!hasBag&&P.lv==1&&Math.hypot(P.x-BAG.x,P.z-BAG.z)<2.2){hasBag=true;phase=1;bagG.visible=false;sfx.pick();msg('책가방을 챙겼다. 이제 정문으로 돌아가자.')}});
@@ -176,8 +192,8 @@ if(P.lv==0&&Math.hypot(P.x-FP.x,P.z-FP.z)<4.5)vanish()}
 function upd(dt){
 if(dead){dead+=dt;const G=gh||P;cam.position.x+=(R()-.5)*.06;cam.position.y+=(R()-.5)*.06;cam.lookAt(G.x,(G.y||0)+1.7,G.z);
 if(dead>2.2&&!end){end=true;ovr('GAME OVER','귀신에게 붙잡혔다. 클릭하면 다시 시작합니다.');ctl.unlock()}return}
-const yw=cam.rotation.y,ix=(K.KeyD?1:0)-(K.KeyA?1:0),iz=(K.KeyW?1:0)-(K.KeyS?1:0),mv=ix||iz,rn=mv&&(K.ShiftLeft||K.ShiftRight)&&!P.ex&&P.st>0,sd=(rn?6:3)*(P.th<=0?.75:1);
-if(mv){const l=Math.hypot(ix,iz),a=ix/l,b=iz/l,dx=(-Math.sin(yw)*b+Math.cos(yw)*a)*sd*dt,dz=(-Math.cos(yw)*b-Math.sin(yw)*a)*sd*dt;if(!hit(P.x+dx,P.z,P.lv))P.x+=dx;if(!hit(P.x,P.z+dz,P.lv))P.z+=dz}
+const yw=cam.rotation.y,ix=(K.KeyD?1:0)-(K.KeyA?1:0)+J.x,iz=(K.KeyW?1:0)-(K.KeyS?1:0)+J.y,mv=ix||iz,rn=mv&&(K.ShiftLeft||K.ShiftRight)&&!P.ex&&P.st>0,sd=(rn?6:3)*(P.th<=0?.75:1);
+if(mv){const l=Math.hypot(ix,iz),m=Math.min(1,l),a=ix/l,b=iz/l,dx=(-Math.sin(yw)*b+Math.cos(yw)*a)*sd*dt*m,dz=(-Math.cos(yw)*b-Math.sin(yw)*a)*sd*dt*m;if(!hit(P.x+dx,P.z,P.lv))P.x+=dx;if(!hit(P.x,P.z+dz,P.lv))P.z+=dz}
 if(rn){P.st-=20*dt;if(P.st<=0){P.st=0;P.ex=true;msg('숨이 차서 달릴 수 없다…',2500)}}else{P.st=Math.min(100,P.st+(mv?10:18)*dt);if(P.ex&&P.st>=100)P.ex=false}
 br-=dt;if(P.ex&&br<=0){sfx.breath();br=1}
 P.th=Math.max(0,P.th-dt*100/300);if(inSt(P.x,P.z))P.lv=ramp(P.x)>1.8?1:0;P.y+=(gnd(P.x,P.z,P.lv)-P.y)*Math.min(1,dt*12);
@@ -197,11 +213,37 @@ if(phase==2&&gt>=1800){phase=3;end=true;ovr('CLEAR','AM 06:00. 창밖이 밝아�
 gUp(dt)}
 const clk=new THREE.Clock();let kk=0;
 function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clk.getDelta());tt+=dt;
-if(ctl.isLocked||(dead&&!end))upd(dt);
+if(ctl.isLocked||(MOB&&go)||(dead&&!end))upd(dt);
 if(smT>0){smT-=dt;for(let i=0;i<50;i++){sp[i*3]+=sv[i*3]*dt;sp[i*3+1]+=sv[i*3+1]*dt;sp[i*3+2]+=sv[i*3+2]*dt}sGeo.attributes.position.needsUpdate=true;sMat.opacity=Math.max(0,smT/2.2*.7)}
 exL.intensity=.8+Math.sin(tt*3)*.1-(R()<.06?.6:0);exL2.intensity=.7+(R()<.05?-.5:0);lampL.intensity=.6+(R()<.08?-.4:0)+Math.sin(tt*13)*.05;wtL.intensity=.8+Math.sin(tt*2)*.1;
 const h=Math.floor(gt/60)%24,m=Math.floor(gt%60);$('t').textContent=`${h>=12?'PM':'AM'} ${String(h%12||12).padStart(2,'0')}:${String(m).padStart(2,'0')}${spd>1?' ×'+spd:''}`;
 $('st').firstElementChild.style.width=P.st+'%';$('st').firstElementChild.style.opacity=P.ex?.4:1;$('th').firstElementChild.style.width=P.th+'%';
 fx.uniforms.t.value=tt%10;kk+=((dead?1.6:gh&&!gh.s?Math.max(0,1-Math.hypot(P.x-gh.x,P.z-gh.z)/12):0)-kk)*Math.min(1,dt*3);fx.uniforms.k.value=kk;comp.render()}
+// 모바일 터치 컨트롤(모바일 감지 시에만 활성화)
+const MOB=((('ontouchstart' in window)||navigator.maxTouchPoints>0)&&innerWidth<=768)||/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent),J={x:0,y:0};let go=false;
+if(MOB){document.body.classList.add('mob');$('op').innerHTML='왼쪽 조이스틱으로 이동 · 오른쪽 화면을 드래그해 시점 회전<br>달리기 · 상호작용 · 손전등 버튼<br>2층 6학년 1반에서 책가방을 챙겨 정문으로 돌아오세요. (가로 모드 권장)<br>화면을 터치하여 시작';
+document.addEventListener('contextmenu',e=>e.preventDefault());
+const ky=(c,d)=>window.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:c}));
+[['bR','ShiftLeft'],['bE','KeyE'],['bF','KeyF']].forEach(([id,c])=>{const b=$(id);b.addEventListener('touchstart',e=>{e.preventDefault();ky(c,1);b.style.background='rgba(216,230,220,.25)'},{passive:false});['touchend','touchcancel'].forEach(n=>b.addEventListener(n,e=>{e.preventDefault();ky(c,0);b.style.background=''},{passive:false}))});
+let jid=null,lid=null,lx=0,ly=0;const jy=$('joy'),kn=$('kn');
+const jset=t=>{const r=jy.getBoundingClientRect(),H=r.width/2;let vx=(t.clientX-r.left-H)/H,vy=(t.clientY-r.top-H)/H;const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}kn.style.transform=`translate(${vx*H*.6}px,${vy*H*.6}px)`;const d=Math.hypot(vx,vy)<.15;J.x=d?0:vx;J.y=d?0:-vy};
+const jend=()=>{jid=null;J.x=J.y=0;kn.style.transform=''};
+document.addEventListener('touchstart',e=>{if(!go)return;e.preventDefault();for(const t of e.changedTouches){const el=t.target;if(el.closest&&el.closest('.ab'))continue;if(el.closest&&el.closest('#joy')&&jid===null){jid=t.identifier;jset(t)}else if(lid===null&&t.clientX>innerWidth*.3){lid=t.identifier;lx=t.clientX;ly=t.clientY}}},{passive:false});
+document.addEventListener('touchmove',e=>{if(!go)return;e.preventDefault();for(const t of e.changedTouches){if(t.identifier===jid)jset(t);else if(t.identifier===lid){const dx=t.clientX-lx,dy=t.clientY-ly;lx=t.clientX;ly=t.clientY;if(!dead){cam.rotation.y-=dx*.0045;cam.rotation.x=Math.max(-1.45,Math.min(1.45,cam.rotation.x-dy*.0045))}}}},{passive:false});
+const te=e=>{for(const t of e.changedTouches){if(t.identifier===jid)jend();if(t.identifier===lid)lid=null}};
+document.addEventListener('touchend',te);document.addEventListener('touchcancel',te)}
+// 스토리북
+const ST=['해가 짧은 겸울날, 오후 다섯 시. 너는 6학년 1반 학생이다. 정문 앞에 서서야 책가방을 교실에 두고 나왔다는 걸 깨닫는다. 내일 내야 할 숙제가 그 안에 있다. 학교는 이미 어둡어둡하다.',
+'선생님들은 모두 퇴근했고, 운동장에는 아무도 없다. 복도의 형광등은 꺼져 있고, 끝에서 비상구 표시등만 초록빛으로 희미하게 깜빡인다. 손전등 하나를 쥘고, 너는 2층으로 올라간다.',
+'교실 책상 위에 가방이 그대로 놓여 있다. 지퍼를 확인하고 어깨에 멘 순간, 아래층에서 쇠가 맞물리는 소리가 울린다. 정문으로 달려가 보지만 철문은 굳게 잠겨 있다. 시계는 어느새 여섯 시를 가리킨다.',
+'아이들 사이에는 오래된 소문이 있었다. 몇 해 전 겸울, 6학년 1반의 한 아이가 밤늦게까지 학교에 남았다가 끝내 집에 돌아가지 못했다는 이야기다. 그 뒤로 밤이 되면 어두운 교복을 입은 그림자가 복도를 돌아다닌다고 했다. 누구도 진짜라고 믿지 않았다.',
+'하지만 소문에는 이상한 규칙이 있었다. 6학년 1반 안에서는 그림자가 아무것도 하지 못한다. 그 아이가 마지막까지 앉아 있던 자리이기 때문이다. 교실 문을 나서는 순간, 등 뒤의 어둥 속에서 붉은 두 눈이 뜨인다.',
+'그림자는 걷는 것보다 빠르고, 달리는 것보다는 느리다. 다만 오래 달릴 수는 없다. 1층 급수대 근처에서는 물소리에 가라앉듯 사라진다고 한다. 그 아이가 마지막으로 물을 마시러 가던 길이었기 때문이라고. 밤새 목이 마를 테니, 어차피 가야 할 곳이다.',
+'아침 여섯 시가 되면 문이 열린다. 아직 열두 시간이 남았다. 손전등을 꼭 쥘고, 뒤돌아보지 마라.'];
+let pg=0;const sk=$('sk');
+function sh(){$('sp').textContent=ST[pg];$('sn').textContent=`${pg+1} / ${ST.length}`;$('sv').style.visibility=pg?'visible':'hidden';$('sx').style.visibility=pg<ST.length-1?'visible':'hidden'}
+$('sb').onclick=e=>{e.stopPropagation();pg=0;sh();sk.style.display='flex'};
+$('sv').onclick=()=>{pg--;sh()};$('sx').onclick=()=>{pg++;sh()};$('sc').onclick=()=>sk.style.display='none';
+addEventListener('keydown',e=>{if(sk.style.display!=='flex')return;if(e.code=='ArrowRight'&&pg<ST.length-1){pg++;sh()}else if(e.code=='ArrowLeft'&&pg>0){pg--;sh()}else if(e.code=='Escape')sk.style.display='none'});
 loop();
 </script></body></html>

@@ -10,4 +10,4 @@
 ## 기타 정보
 **이 게임은 아이디어를 제외한 모든 것을 Claude로 만들었습니다.** 공포 게임입니다.
 ## 링크
-기재 예정
+[게임 플레이](https://bongborobong0117.github.io/haunted-school/
